@@ -16,6 +16,13 @@ public class Pacient {
         this.id_sectie = id_sectie;
     }
 
+    public Pacient(String nume, int varsta, Date data_internarii, int id_sectie) {
+        this.nume = nume;
+        this.varsta = varsta;
+        this.data_internarii = data_internarii;
+        this.id_sectie = id_sectie;
+    }
+
     public void setId_sectie(int id_sectie) {
         this.id_sectie = id_sectie;
     }
