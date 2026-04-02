@@ -83,7 +83,6 @@ public class HospitalController {
         data_internarii_pacienti.setCellValueFactory(new PropertyValueFactory<>("data_internarii"));
         id_sectie_pacienti.setCellValueFactory(new PropertyValueFactory<>("id_sectie"));
 
-
         tableSectii.getSelectionModel().selectedItemProperty().addListener((observable, vecheaSectie, nouaSectie) -> {
             if(nouaSectie!=null) {
                 clearPacienti();
@@ -101,7 +100,6 @@ public class HospitalController {
                 txtDataInternariiPacient.setText(String.valueOf(nouPacient.getData_internarii()));
             }
         });
-
     }
 
     private void incarcaPacienti(int idSectie) {
@@ -113,7 +111,6 @@ public class HospitalController {
         }
     }
 
-
     public void incarcaSectii() {
         try {
             ObservableList<Sectie> sectiiData = FXCollections.observableArrayList(dao.getAllSectie());
@@ -124,38 +121,95 @@ public class HospitalController {
         }
     }
 
+    @FXML
     public void handleAdaugaPacient() {
-        Pacient p = new Pacient(txtNumePacient.getText(), Integer.parseInt(txtVarstaPacient.getText()), Date.valueOf(txtDataInternariiPacient.getText()), selectedSectieId);
+        if (selectedSectieId <= 0) {
+            showAlert("Eroare Validare", "Te rog să selectezi o secție din tabelul de sus pentru a adăuga pacientul!");
+            return;
+        }
+
+        String nume = txtNumePacient.getText().trim();
+        String varstaText = txtVarstaPacient.getText().trim();
+        String dataText = txtDataInternariiPacient.getText().trim();
+
+        if (nume.isEmpty() || varstaText.isEmpty() || dataText.isEmpty()) {
+            showAlert("Eroare Validare", "Toate câmpurile (Nume, Vârstă, Data) sunt obligatorii!");
+            return;
+        }
+
         try {
+            int varsta = Integer.parseInt(varstaText);
+            Date dataInternarii = Date.valueOf(dataText);
+            Pacient p = new Pacient(nume, varsta, dataInternarii, selectedSectieId);
+
             dao.addPacient(p);
             incarcaPacienti(selectedSectieId);
             clearPacienti();
+
+        } catch (NumberFormatException e) {
+            showAlert("Eroare Validare", "Vârsta trebuie să fie un număr valid (ex: 45)!");
+
+        } catch (IllegalArgumentException e) {
+            showAlert("Eroare Validare", "Data internării trebuie să respecte formatul An-Lună-Zi (ex: 2024-10-25)!");
+
         } catch (SQLException e) {
-            showAlert("Eroare","Eroare la adaugare pacient: " + e.getMessage());
+            showAlert("Eroare Bază de Date", "Eroare la adăugarea pacientului: " + e.getMessage());
+        }
+    }
+    @FXML
+    private void handleStergePacient() {
+        Pacient pacientSelectat = tablePacienti.getSelectionModel().getSelectedItem();
+        if (pacientSelectat == null) {
+            showAlert("Eroare Validare", "Te rog să selectezi un pacient din tabel pentru a-l șterge!");
+            return;
         }
 
-    }
-
-    public void handleStergePacient() {
-        Pacient p = tablePacienti.getSelectionModel().getSelectedItem();
-        try{
-            dao.deletePacient(p.getId());
-            incarcaPacienti(selectedSectieId);
+        try {
+            dao.deletePacient(pacientSelectat.getId());
+            incarcaPacienti(pacientSelectat.getId_sectie());
             clearPacienti();
+
         } catch (SQLException e) {
-            showAlert("Eroare","Eroare la stergere pacient" + e.getMessage());
+            showAlert("Eroare Bază de Date", "Nu am putut șterge pacientul: " + e.getMessage());
         }
     }
 
+    @FXML
     public void handleModificaPacient() {
-        Pacient selectat = tablePacienti.getSelectionModel().getSelectedItem();
-        try{
-            Pacient p = new Pacient(selectat.getId(),txtNumePacient.getText(), Integer.parseInt(txtVarstaPacient.getText()), Date.valueOf(txtDataInternariiPacient.getText()), selectedSectieId);
+        Pacient pacientSelectat = tablePacienti.getSelectionModel().getSelectedItem();
+        if (pacientSelectat == null) {
+            showAlert("Eroare Validare", "Te rog să selectezi un pacient din tabel pentru a-l modifica!");
+            return;
+        }
+
+        String nume = txtNumePacient.getText().trim();
+        String varstaText = txtVarstaPacient.getText().trim();
+        String dataText = txtDataInternariiPacient.getText().trim();
+
+        if (nume.isEmpty() || varstaText.isEmpty() || dataText.isEmpty()) {
+            showAlert("Eroare Validare", "Toate câmpurile (Nume, Vârstă, Data) sunt obligatorii pentru modificare!");
+            return;
+        }
+
+        try {
+            int varsta = Integer.parseInt(varstaText);
+            Date dataInternarii = Date.valueOf(dataText);
+
+            Pacient p = new Pacient(pacientSelectat.getId(), nume, varsta, dataInternarii, selectedSectieId);
+
             dao.updatePacient(p);
             incarcaPacienti(selectedSectieId);
+
             clearPacienti();
+
+        } catch (NumberFormatException e) {
+            showAlert("Eroare Validare", "Vârsta trebuie să fie un număr valid (ex: 45)!");
+
+        } catch (IllegalArgumentException e) {
+            showAlert("Eroare Validare", "Data internării trebuie să respecte formatul An-Lună-Zi (ex: 2024-10-25)!");
+
         } catch (SQLException e) {
-            showAlert("Eroare", "Eroare la modifica pacient: " + e.getMessage());
+            showAlert("Eroare Bază de Date", "Eroare la modificarea pacientului: " + e.getMessage());
         }
     }
 

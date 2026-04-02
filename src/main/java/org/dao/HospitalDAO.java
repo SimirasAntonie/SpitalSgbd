@@ -55,7 +55,6 @@ public class HospitalDAO {
             stmt.setInt(1, id);
             stmt.executeUpdate();
         }
-
     }
 
     public List<Pacient> getAllPacient(int idSectie) throws SQLException {
@@ -96,8 +95,6 @@ public class HospitalDAO {
 
                 pacienti.add(p);
             }
-
-
         }
         return pacienti;
     }
