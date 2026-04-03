@@ -1,154 +1,100 @@
 package org.dao;
-import org.models.Sectie;
-import org.models.Pacient;
 
-import java.sql.*;
-import java.util.ArrayList;
+import org.models.Pacient;
+import org.models.Sectie;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+
 import java.util.List;
 
-
 public class HospitalDAO {
-    private String url;
-    private String user;
-    private String password;
 
-    public HospitalDAO(String url, String user, String password) {
-        this.url = url;
-        this.user = user;
-        this.password = password;
+    public HospitalDAO() {
     }
 
-    public List<Sectie> getAllSectie() throws SQLException {
-        List<Sectie> sectii = new ArrayList<>();
-        String sql="select * from Sectii";
+    public List<Sectie> getAllSectie() {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery("from Sectie", Sectie.class).list();
+        }
+    }
 
-        try (Connection con = DriverManager.getConnection(url, user, password);
-             Statement stmt = con.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)){
-            while (rs.next()) {
-                int id=rs.getInt("id");
-                String nume=rs.getString("nume");
-                int capacitate=rs.getInt("capacitate");
+    public void addSectie(Sectie s) {
+        Transaction transaction = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            session.persist(s);
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw e;
+        }
+    }
 
-                Sectie s = new Sectie(id,nume,capacitate);
-
-                sectii.add(s);
+    public void deleteSectie(int idSectie) {
+        Transaction transaction = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            Sectie s = session.get(Sectie.class, idSectie);
+            if (s != null) {
+                session.remove(s);
             }
-        }
-        return sectii;
-    }
-
-    public void addSectie(Sectie s) throws SQLException {
-        String nume = s.getNume();
-        int capacitate = s.getCapacitate();
-        try (Connection con = DriverManager.getConnection(url, user, password); PreparedStatement stmt = con.prepareStatement("insert into Sectii(nume, capacitate) values(?,?)")){
-            stmt.setString(1, nume);
-            stmt.setInt(2, capacitate);
-            stmt.executeUpdate();
-    }
-    }
-
-    public void deleteSectie(int idSectie) throws SQLException {
-        int id=idSectie;
-        String sql="delete from Sectii where id=?";
-        try (Connection con = DriverManager.getConnection(url, user, password); PreparedStatement stmt = con.prepareStatement(sql)){
-            stmt.setInt(1, id);
-            stmt.executeUpdate();
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw e;
         }
     }
 
-    public List<Pacient> getAllPacient(int idSectie) throws SQLException {
-        List<Pacient> pacienti = new ArrayList<>();
-        String sql="select * from Pacienti where id_sectie= ?";
-        try (Connection con = DriverManager.getConnection(url, user, password);
-        PreparedStatement stmt = con.prepareStatement(sql);
-        ){
-            stmt.setInt(1,idSectie);
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    int id = rs.getInt("id");
-                    String nume = rs.getString("nume");
-                    int varsta = rs.getInt("varsta");
-                    Date data_internarii = rs.getDate("data_internarii");
 
-                    Pacient p = new Pacient(id, nume, varsta, data_internarii, idSectie);
+    public List<Pacient> getAllPacient(int idSectie) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            String hql = "from Pacient p where p.sectie.id = :sectieId";
+            return session.createQuery(hql, Pacient.class).setParameter("sectieId", idSectie).list();
+        }
+    }
 
-                    pacienti.add(p);
-                }
+    public List<Pacient> getAllPacientiFaraWhere() {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery("from Pacient", Pacient.class).list();
+        }
+    }
+
+    public void addPacient(Pacient p) {
+        Transaction transaction = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            session.persist(p);
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw e;
+        }
+    }
+
+    public void updatePacient(Pacient p) {
+        Transaction transaction = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            session.merge(p);
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw e;
+        }
+    }
+
+    public void deletePacient(int idPacient) {
+        Transaction transaction = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            Pacient p = session.get(Pacient.class, idPacient);
+            if (p != null) {
+                session.remove(p);
             }
-        }
-        return pacienti;
-    }
-
-    public List<Pacient> getAllPacientiFaraWhere() throws SQLException {
-        List<Pacient> pacienti = new ArrayList<>();
-        String sql="select * from Pacienti";
-        try (Connection con = DriverManager.getConnection(url, user, password); Statement stmt = con.createStatement(); ResultSet rs = stmt.executeQuery(sql)){
-            while (rs.next()) {
-                int id = rs.getInt("id");
-                String nume = rs.getString("nume");
-                int varsta = rs.getInt("varsta");
-                Date data_internarii = rs.getDate("data_internarii");
-                int id_sectie = rs.getInt("id_sectie");
-
-                Pacient p = new Pacient(id, nume, varsta, data_internarii, id_sectie);
-
-                pacienti.add(p);
-            }
-        }
-        return pacienti;
-    }
-
-    public void addPacient(Pacient p) throws SQLException {
-        String nume = p.getNume();
-        int varsta = p.getVarsta();
-        Date data_internarii = p.getData_internarii();
-        int id_sectie = p.getId_sectie();
-
-        String sql = "INSERT INTO Pacienti(nume,varsta,data_internarii,id_sectie) VALUES (?,?,?,?)";
-        try (Connection con = DriverManager.getConnection(url, user, password);
-             PreparedStatement stmt = con.prepareStatement(sql);)
-        {
-            stmt.setString(1,nume);
-            stmt.setInt(2,varsta);
-            stmt.setDate(3,data_internarii);
-            stmt.setInt(4,id_sectie);
-
-            stmt.executeUpdate();
-
-        }
-    }
-
-    public void updatePacient(Pacient p) throws SQLException {
-        int id=p.getId();
-        String nume = p.getNume();
-        int varsta = p.getVarsta();
-        Date data_internarii = p.getData_internarii();
-        int id_sectie = p.getId_sectie();
-
-        String sql="UPDATE Pacienti SET nume=?,varsta=?, data_internarii=? WHERE id=?";
-        try (Connection con = DriverManager.getConnection(url, user, password);
-        PreparedStatement stmt = con.prepareStatement(sql);)
-        {
-            stmt.setString(1,nume);
-            stmt.setInt(2,varsta);
-            stmt.setDate(3,data_internarii);
-            stmt.setInt(4,id);
-            stmt.executeUpdate();
-
-        }
-    }
-
-    public void deletePacient(int idPacient) throws SQLException {
-        int id=idPacient;
-        String sql="delete from Pacienti where id= ?";
-
-        try (Connection con = DriverManager.getConnection(url, user, password);
-        PreparedStatement stmt = con.prepareStatement(sql);){
-            stmt.setInt(1,id);
-            stmt.executeUpdate();
-
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw e;
         }
     }
 }
-
